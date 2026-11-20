@@ -1,0 +1,32 @@
+# ===== Keil MDK 编译产物(不纳入版本管理)=====
+MDK-ARM/*/
+MDK-ARM/*.uvguix.*
+MDK-ARM/*.lst
+MDK-ARM/*.lnp
+MDK-ARM/*.sct
+MDK-ARM/*.htm
+MDK-ARM/*.dep
+MDK-ARM/*.bak
+MDK-ARM/*.iex
+MDK-ARM/*.uvguix
+
+# ===== 通用编译输出 =====
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.bin
+*.elf
+*.map
+*.out
+*.lst
+*.sct
+*.dep
+
+# ===== 编辑器 / 系统垃圾 =====
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini

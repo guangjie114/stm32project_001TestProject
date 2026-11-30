@@ -9,6 +9,8 @@ MDK-ARM/*.dep
 MDK-ARM/*.bak
 MDK-ARM/*.iex
 MDK-ARM/*.uvguix
+MDK-ARM/*.log
+MDK-ARM/*.uvprojx.bak
 
 # ===== 通用编译输出 =====
 *.o

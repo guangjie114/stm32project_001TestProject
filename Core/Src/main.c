@@ -33,6 +33,20 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
+/* ===== 第2天：GPIO 引脚定义 =========================================
+ * LED ：板载 LED，接 PC13，低电平点亮（所以用 GPIO_PIN_RESET 表示"亮"）
+ * 按键：请改成你在 CubeMX 里实际配置的引脚（下文示例为 PA0）
+ *       如果你的按键接的是 PB1，就改成 GPIO_PIN_1 / GPIOB
+ * =================================================================== */
+#define LED_PORT        GPIOC
+#define LED_PIN         GPIO_PIN_13
+
+#define KEY_PORT        GPIOA
+#define KEY_PIN         GPIO_PIN_0
+
+/* 按键消抖延时（毫秒），机械按键抖动一般 5~20ms */
+#define KEY_DEBOUNCE_MS 20
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -97,6 +111,33 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+
+    /* ---------- 方案A：按下按键，翻转 LED；再按一次再翻转 ---------- */
+    /* 按键接 GND 时读到低电平（下拉输入/上拉输入取决于电路，这里按"按下=低"） */
+    if (HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN) == GPIO_PIN_RESET)
+    {
+      HAL_Delay(KEY_DEBOUNCE_MS);                        /* 消抖：等 20ms 再看一次 */
+
+      if (HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN) == GPIO_PIN_RESET)
+      {
+        HAL_GPIO_TogglePin(LED_PORT, LED_PIN);           /* 翻转 LED 状态 */
+
+        /* 等待松手，避免按住不放时 LED 疯狂翻转 */
+        while (HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN) == GPIO_PIN_RESET)
+        {
+          HAL_Delay(10);
+        }
+      }
+    }
+
+    /* ---------- 方案B：纯闪烁（不需要按键） ----------
+     * 想单独测试点灯，把上面那段整体注释掉，改用下面三行：
+     *
+     *   HAL_GPIO_WritePin(LED_PORT, LED_PIN, GPIO_PIN_RESET);  // 亮
+     *   HAL_Delay(500);
+     *   HAL_GPIO_WritePin(LED_PORT, LED_PIN, GPIO_PIN_SET);    // 灭
+     *   HAL_Delay(500);
+     */
   }
   /* USER CODE END 3 */
 }

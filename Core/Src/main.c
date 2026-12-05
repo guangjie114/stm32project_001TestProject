@@ -18,11 +18,12 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <string.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -33,19 +34,13 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-/* ===== 第2天：GPIO 引脚定义 =========================================
- * LED ：板载 LED，接 PC13，低电平点亮（所以用 GPIO_PIN_RESET 表示"亮"）
- * 按键：请改成你在 CubeMX 里实际配置的引脚（下文示例为 PA0）
- *       如果你的按键接的是 PB1，就改成 GPIO_PIN_1 / GPIOB
- * =================================================================== */
-#define LED_PORT        GPIOC
+#define LED_PORT        GPIOC           // LED: PC13, 低电平点亮
 #define LED_PIN         GPIO_PIN_13
 
-#define KEY_PORT        GPIOA
+#define KEY_PORT        GPIOA           // 按键: PA0, 上拉输入
 #define KEY_PIN         GPIO_PIN_0
 
-/* 按键消抖延时（毫秒），机械按键抖动一般 5~20ms */
-#define KEY_DEBOUNCE_MS 20
+#define KEY_DEBOUNCE_MS 20              // 消抖时间(ms)
 
 /* USER CODE END PD */
 
@@ -58,16 +53,25 @@
 
 /* USER CODE BEGIN PV */
 
+volatile uint8_t rx_byte = 0;       // 中断接收缓冲(1字节)
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
 
+static void uart_send(const char *str);
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+static void uart_send(const char *str)
+{
+  HAL_UART_Transmit(&huart1, (uint8_t *)str, (uint16_t)strlen(str), HAL_MAX_DELAY);
+}
 
 /* USER CODE END 0 */
 
@@ -100,7 +104,13 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
+
+  uart_send("\r\n=== STM32 UART Ready (115200 8N1) ===\r\n");
+  uart_send("o=LED ON  f=LED OFF  t=Toggle  other=Echo\r\n");
+
+  HAL_UART_Receive_IT(&huart1, (uint8_t *)&rx_byte, 1);   // 开启中断接收
 
   /* USER CODE END 2 */
 
@@ -112,32 +122,21 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-    /* ---------- 方案A：按下按键，翻转 LED；再按一次再翻转 ---------- */
-    /* 按键接 GND 时读到低电平（下拉输入/上拉输入取决于电路，这里按"按下=低"） */
+    /* 按键翻转 LED */
     if (HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN) == GPIO_PIN_RESET)
     {
-      HAL_Delay(KEY_DEBOUNCE_MS);                        /* 消抖：等 20ms 再看一次 */
+      HAL_Delay(KEY_DEBOUNCE_MS);
 
       if (HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN) == GPIO_PIN_RESET)
       {
-        HAL_GPIO_TogglePin(LED_PORT, LED_PIN);           /* 翻转 LED 状态 */
+        HAL_GPIO_TogglePin(LED_PORT, LED_PIN);
 
-        /* 等待松手，避免按住不放时 LED 疯狂翻转 */
         while (HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN) == GPIO_PIN_RESET)
         {
           HAL_Delay(10);
         }
       }
     }
-
-    /* ---------- 方案B：纯闪烁（不需要按键） ----------
-     * 想单独测试点灯，把上面那段整体注释掉，改用下面三行：
-     *
-     *   HAL_GPIO_WritePin(LED_PORT, LED_PIN, GPIO_PIN_RESET);  // 亮
-     *   HAL_Delay(500);
-     *   HAL_GPIO_WritePin(LED_PORT, LED_PIN, GPIO_PIN_SET);    // 灭
-     *   HAL_Delay(500);
-     */
   }
   /* USER CODE END 3 */
 }
@@ -182,6 +181,37 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+/* 串口接收完成回调: HAL 收满 1 字节后自动调用 */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance == USART1)
+  {
+    switch (rx_byte)
+    {
+      case 'o':                                     // 开灯
+        HAL_GPIO_WritePin(LED_PORT, LED_PIN, GPIO_PIN_RESET);
+        uart_send("LED ON\r\n");
+        break;
+
+      case 'f':                                     // 关灯
+        HAL_GPIO_WritePin(LED_PORT, LED_PIN, GPIO_PIN_SET);
+        uart_send("LED OFF\r\n");
+        break;
+
+      case 't':                                     // 翻转
+        HAL_GPIO_TogglePin(LED_PORT, LED_PIN);
+        uart_send("LED TOGGLE\r\n");
+        break;
+
+      default:                                      // 其他: 原样回显
+        HAL_UART_Transmit(huart, (uint8_t *)&rx_byte, 1, 100);
+        break;
+    }
+
+    HAL_UART_Receive_IT(&huart1, (uint8_t *)&rx_byte, 1);   // 必须重新开启
+  }
+}
 
 /* USER CODE END 4 */
 

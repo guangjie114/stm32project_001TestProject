@@ -12,6 +12,9 @@ MDK-ARM/*.uvguix
 MDK-ARM/*.log
 MDK-ARM/*.uvprojx.bak
 
+# ===== CubeMX 备份 =====
+*.ioc.bak
+
 # ===== 通用编译输出 =====
 *.o
 *.d

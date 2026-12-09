@@ -18,12 +18,15 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "i2c.h"
 #include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <string.h>
+#include <stdio.h>
+#include "mpu6500.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -105,10 +108,28 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART1_UART_Init();
+  MX_I2C2_Init();
   /* USER CODE BEGIN 2 */
 
   uart_send("\r\n=== STM32 UART Ready (115200 8N1) ===\r\n");
   uart_send("o=LED ON  f=LED OFF  t=Toggle  other=Echo\r\n");
+
+  /* ---- MPU6500 初始化 + 读取 ID ---- */
+  char msg[64];
+  uint8_t id;
+  int16_t ax, ay, az;
+
+  MPU6500_Init();                 /* 唤醒 + 配置量程 */
+  id = MPU6500_GetID();           /* 读 WHO_AM_I,MPU6500 应为 0x70 */
+
+  sprintf(msg, "MPU6500 ID = 0x%02X\r\n", id);
+  uart_send(msg);
+
+  if (id == 0x70) {
+    uart_send("MPU6500 Ready\r\n");
+  } else {
+    uart_send("MPU6500 not found\r\n");
+  }
 
   HAL_UART_Receive_IT(&huart1, (uint8_t *)&rx_byte, 1);   // 开启中断接收
 
@@ -137,6 +158,13 @@ int main(void)
         }
       }
     }
+
+    /* 每 500ms 读一次加速度并打印 */
+    MPU6500_GetAccel(&ax, &ay, &az);
+    sprintf(msg, "ACC  X=%6d  Y=%6d  Z=%6d\r\n", ax, ay, az);
+    uart_send(msg);
+
+    HAL_Delay(500);   /* 500ms 刷新一次,避免刷屏 */
   }
   /* USER CODE END 3 */
 }

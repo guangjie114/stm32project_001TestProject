@@ -33,5 +33,6 @@ MDK-ARM/*.uvprojx.bak
 .vscode/
 .idea/
 *.swp
+*.lnk
 Thumbs.db
 Desktop.ini

@@ -27,6 +27,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "mpu6500.h"
+#include "OLED.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -109,6 +110,7 @@ int main(void)
   MX_GPIO_Init();
   MX_USART1_UART_Init();
   MX_I2C2_Init();
+  MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
 
   uart_send("\r\n=== STM32 UART Ready (115200 8N1) ===\r\n");
@@ -130,6 +132,14 @@ int main(void)
   } else {
     uart_send("MPU6500 not found\r\n");
   }
+
+  /* ---- OLED 初始化(硬件 I2C1:PB8/PB9,100kHz)---- */
+  OLED_Init();
+  OLED_ShowString(0,  0, "OLED OK",      OLED_8X16);
+  OLED_ShowString(0, 16, "I2C1 Hardware", OLED_8X16);
+  OLED_Update();                  /* 江协库:必须 Update 才真正刷屏 */
+
+  uart_send("OLED init done\r\n");
 
   HAL_UART_Receive_IT(&huart1, (uint8_t *)&rx_byte, 1);   // 开启中断接收
 

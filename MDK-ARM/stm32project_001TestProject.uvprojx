@@ -396,6 +396,16 @@
               <FilePath>../Core/Src/mpu6500.c</FilePath>
             </File>
             <File>
+              <FileName>OLED.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>../Core/Src/OLED.c</FilePath>
+            </File>
+            <File>
+              <FileName>OLED_Data.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>../Core/Src/OLED_Data.c</FilePath>
+            </File>
+            <File>
               <FileName>main.c</FileName>
               <FileType>1</FileType>
               <FilePath>../Core/Src/main.c</FilePath>
